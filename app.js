@@ -304,7 +304,7 @@ lomake.addEventListener('submit', e => {
   if (!listaId) return;
   // Pieni pilke: "pieru" kirjoitetaan listaan muodossa "piaru" (emoji tulee sanastosta).
   const nimi = kentta.value.trim().slice(0, 100).replace(/pieru/gi, m => m[0] === 'P' ? 'Piaru' : 'piaru');
-  if (!nimi) return;
+  if (!nimi) { kentta.value = ''; kentta.focus(); return; }
   kentta.value = '';
   const tid = uusiTuoteId();
   const tuote = { nimi, otettu: false, luotu: Date.now() };
