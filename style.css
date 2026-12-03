@@ -267,6 +267,28 @@ li.otettu .emoji { opacity: 0.5; }
   border: 0;
   border-radius: 12px;
 }
+/* Jaa-linkki (kun leikepöytä ei ole käytettävissä) */
+.linkki-ohje { margin: 0 0 12px; font-size: 18px; color: var(--harmaa); }
+#linkki { width: 100%; font-size: 16px; }
+#linkki-kopioi {
+  width: 100%;
+  min-height: 52px;
+  margin-top: 12px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--oranssi);
+  border: 0;
+  border-radius: 12px;
+}
+#linkki-sulje {
+  width: 100%;
+  min-height: 52px;
+  margin-top: 4px;
+  color: var(--harmaa);
+  background: none;
+  border: 0;
+}
+
 #versio { margin: 12px 0 0; font-size: 13px; text-align: center; color: #9a9a9a; }
 #versio:empty { display: none; }
 

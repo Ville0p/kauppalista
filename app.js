@@ -346,9 +346,37 @@ jaa.addEventListener('click', async () => {
     await navigator.clipboard.writeText(url);
     nayta_ilmoitus('Linkki kopioitu');
   } catch {
-    prompt('Kopioi linkki:', url);
+    // Leikepöytä ei ole käytettävissä, eikä kaikki selaimet (esim. sovellusten sisäiset)
+    // näytä prompt()-ikkunaa: näytetään linkki omassa ikkunassa, josta sen voi kopioida.
+    naytaLinkki(url);
   }
 });
+
+const linkkiIkkuna = $('linkki-ikkuna'), linkki = $('linkki');
+
+function naytaLinkki(url) {
+  linkki.value = url;
+  linkkiIkkuna.showModal();
+  linkki.focus();
+  linkki.select();
+}
+
+$('linkki-kopioi').addEventListener('click', async () => {
+  linkki.focus();
+  linkki.select();
+  let onnistui = false;
+  try { await navigator.clipboard.writeText(linkki.value); onnistui = true; } catch {
+    try { onnistui = document.execCommand('copy'); } catch {}
+  }
+  if (onnistui) {
+    linkkiIkkuna.close();
+    nayta_ilmoitus('Linkki kopioitu');
+  } else {
+    nayta_ilmoitus('Kopioi linkki kentästä');
+  }
+});
+$('linkki-sulje').addEventListener('click', () => linkkiIkkuna.close());
+linkkiIkkuna.addEventListener('click', e => { if (e.target === linkkiIkkuna) linkkiIkkuna.close(); });
 
 let ilmoitusAjastin;
 function nayta_ilmoitus(teksti) {
