@@ -396,6 +396,7 @@ li.otettu .pyytaja { color: inherit; }
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+.pieni-linkki.poisto { margin-top: 24px; color: var(--punainen); }
 
 /* Valmislistojen ikkuna */
 #valmislistat-sisalto { display: grid; gap: 8px; }

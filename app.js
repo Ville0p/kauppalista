@@ -32,6 +32,7 @@ const paattynyt = $('paattynyt'), uusiLista = $('uusi-lista');
 const aloitus = $('aloitus');
 const ladataan = $('ladataan'), offline = $('offline'), ilmoitus = $('ilmoitus');
 const valmislistatNappi = $('valmislistat-nappi'), kuriiriMerkki = $('kuriiri-merkki');
+const poistaKuriirilista = $('poista-kuriirilista');
 
 let listaId = null;      // null = aloitussivu
 let luonnos = false;     // true = lista on vasta luotu eikä sitä ole vielä tallennettu
@@ -68,6 +69,7 @@ function nayta(tila) {
   jaa.hidden = !(auki && !luonnos);   // tyhjää luonnosta ei voi jakaa (linkki näyttäisi päättyneen listan)
   asetuksetNappi.hidden = !auki;
   kuriiriMerkki.hidden = !(auki && listaAsetukset.kuriiri);
+  poistaKuriirilista.hidden = !(auki && listaAsetukset.kuriiri);
   valmislistatNappi.hidden = !auki;
   if (!auki) { tyhja.hidden = true; poistaOtetut.hidden = true; }
 }
@@ -330,16 +332,23 @@ function muokkaa(kentat) {
   }).catch(virhe);
 }
 
+// Lista ja sen merkintä poistetaan kaikilta; muut välilehdet ja laitteet näkevät listan päättyneen.
+function poistaLista() {
+  kirjoita(era => { era.delete(listaRef()); era.delete(merkintaRef()); }).catch(virhe);
+  paattyi();
+}
+
 function poistaTuotteet(idt) {
   const jaljelle = Object.keys(tuotteet).filter(tid => !idt.includes(tid));
-  if (!jaljelle.length && !listaAsetukset.kuriiri) {
-    // Viimeinen tuote poistettiin: lista ja sen merkintä poistetaan. Kuriirilista jää odottamaan
-    // uusia pyyntöjä ja päättyy, kun sitä ei ole muokattu 7 päivään.
-    kirjoita(era => { era.delete(listaRef()); era.delete(merkintaRef()); }).catch(virhe);
-    return paattyi();
-  }
+  // Viimeinen tuote poistettiin: lista päättyy. Kuriirilista jää odottamaan uusia pyyntöjä,
+  // kunnes se poistetaan tai sitä ei ole muokattu 7 päivään.
+  if (!jaljelle.length && !listaAsetukset.kuriiri) return poistaLista();
   muokkaa(Object.fromEntries(idt.map(tid => ['tuotteet.' + tid, deleteField()])));
 }
+
+poistaKuriirilista.addEventListener('click', () => {
+  if (confirm('Poistetaanko kuriirilista? Se poistuu kaikilta, joilla on listan linkki.')) poistaLista();
+});
 
 // Luonnos tallennetaan, kun siihen lisätään ensimmäinen tuote.
 function tallennaLuonnos(ensimmainen) {
