@@ -14,18 +14,6 @@ const ASETUKSET = [
     oletus: false,
     kayta: arvo => document.body.classList.toggle('ei-emojeja', arvo),
   },
-  {
-    // Kuriirilista: kauppaan lähtijä jakaa listan, ja jokainen tuote merkitään pyytäjän nimellä
-    // (nimen kysyminen ja näyttäminen: app.js).
-    avain: 'kuriiri',
-    nimi: 'Kuriirilista (kysy lisääjän nimi)',
-    oletus: false,
-    kayta: arvo => {
-      const nappi = document.getElementById('kuriiri-nappi');   // aasinappi otsikkopalkissa
-      nappi.setAttribute('aria-pressed', arvo ? 'true' : 'false');
-      nappi.classList.toggle('paalla', arvo);
-    },
-  },
 ];
 
 const arvo = (arvot, a) => (arvot && a.avain in arvot ? !!arvot[a.avain] : a.oletus);
@@ -51,9 +39,7 @@ export function kaynnistaAsetukset(lueArvot, tallennaArvo) {
       const valinta = document.createElement('input');
       valinta.type = 'checkbox';
       valinta.checked = arvo(nyt, a);
-      valinta.addEventListener('change', () => {
-        if (tallennaArvo(a.avain, valinta.checked) === false) valinta.checked = !valinta.checked;
-      });
+      valinta.addEventListener('change', () => tallennaArvo(a.avain, valinta.checked));
       rivi.append(teksti, valinta);
       lista.append(rivi);
     }

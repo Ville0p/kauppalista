@@ -117,20 +117,8 @@ h1 { margin: 0; font-size: 24px; }
 }
 #asetukset-nappi:active { background: rgba(255, 255, 255, 0.18); }
 
-/* Aasinappi: kuriirilista päälle/pois. Pois päältä harmaa, päällä täysvärinen ja valkoisella renkaalla. */
-#kuriiri-nappi {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  background: none;
-  border: 0;
-  border-radius: 50%;
-}
-#kuriiri-nappi img { width: 40px; height: 40px; border-radius: 50%; filter: grayscale(1); opacity: 0.85; }
-#kuriiri-nappi.paalla img { filter: none; opacity: 1; box-shadow: 0 0 0 2px #fff; }
-#kuriiri-nappi:active img { transform: scale(0.94); }
+/* Aasi otsikkopalkissa kertoo, että lista on kuriirilista. */
+#kuriiri-merkki { width: 40px; height: 40px; margin: 0 2px; border-radius: 50%; box-shadow: 0 0 0 2px #fff; }
 
 /* Kapea puhelin: otsikko ja napit mahtuvat samalle riville. */
 @media (max-width: 360px) {
@@ -138,8 +126,8 @@ h1 { margin: 0; font-size: 24px; }
   h1 { font-size: 20px; }
   .painikkeet { gap: 2px; }
   #jaa { padding: 0 12px; gap: 6px; }
-  #kuriiri-nappi, #asetukset-nappi { width: 40px; height: 40px; }
-  #kuriiri-nappi img { width: 36px; height: 36px; }
+  #asetukset-nappi { width: 40px; height: 40px; }
+  #kuriiri-merkki { width: 36px; height: 36px; }
 }
 
 #offline {

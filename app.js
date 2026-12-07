@@ -31,7 +31,7 @@ const lomake = $('lomake'), kentta = $('uusi'), jaa = $('jaa'), asetuksetNappi =
 const paattynyt = $('paattynyt'), uusiLista = $('uusi-lista');
 const aloitus = $('aloitus');
 const ladataan = $('ladataan'), offline = $('offline'), ilmoitus = $('ilmoitus');
-const valmislistatNappi = $('valmislistat-nappi'), kuriiriNappi = $('kuriiri-nappi');
+const valmislistatNappi = $('valmislistat-nappi'), kuriiriMerkki = $('kuriiri-merkki');
 
 let listaId = null;      // null = aloitussivu
 let luonnos = false;     // true = lista on vasta luotu eikä sitä ole vielä tallennettu
@@ -67,7 +67,7 @@ function nayta(tila) {
   lomake.hidden = !(auki || tila === 'ladataan');
   jaa.hidden = !(auki && !luonnos);   // tyhjää luonnosta ei voi jakaa (linkki näyttäisi päättyneen listan)
   asetuksetNappi.hidden = !auki;
-  kuriiriNappi.hidden = !auki;
+  kuriiriMerkki.hidden = !(auki && listaAsetukset.kuriiri);
   valmislistatNappi.hidden = !auki;
   if (!auki) { tyhja.hidden = true; poistaOtetut.hidden = true; }
 }
@@ -252,8 +252,8 @@ function piirra() {
   }
 
   tyhja.hidden = kaikki.length > 0;
-  tyhja.textContent = listaAsetukset.kuriiri && !luonnos
-    ? 'Kuriirilista on tyhjä. Jaa linkki, niin muut voivat lisätä pyyntönsä.'
+  tyhja.textContent = listaAsetukset.kuriiri
+    ?'Kuriirilista on tyhjä. Jaa linkki, niin muut voivat lisätä pyyntönsä.'
     : 'Lista on tyhjä. Lisää tuote alta.';
   poistaOtetut.hidden = !kaikki.some(([, t]) => t.otettu);
   return jarjestys.map(([, t]) => t.nimi);   // nimet näyttöjärjestyksessä
@@ -532,41 +532,26 @@ valmisIkkuna.addEventListener('click', e => { if (e.target === valmisIkkuna) val
 
 $('aloita-uusi').addEventListener('click', () => aloitaLuonnos());
 uusiLista.addEventListener('click', () => aloitaLuonnos());
+// Kuriirilista tallennetaan heti tyhjänä, jotta sen voi jakaa ennen kuin pyyntöjä on.
 $('aloita-kuriiri').addEventListener('click', () => {
   aloitaLuonnos();
-  asetaAsetus('kuriiri', true);
+  listaAsetukset = { kuriiri: true };
+  tallennaLuonnos({});
 });
 
 // --- Listakohtaiset asetukset ---
 
-// Palauttaa false, jos muutosta ei tehty.
-function asetaAsetus(avain, arvo) {
-  if (avain === 'kuriiri' && !arvo && !luonnos && !Object.keys(tuotteet).length) {
-    // Tyhjä tavallinen lista on päättynyt, joten tyhjä kuriirilista pysyy kuriirilistana.
-    naytaIlmoitus('Lisää ensin tuote, niin listan voi muuttaa tavalliseksi.');
-    kaytaAsetukset(listaAsetukset);
-    return false;
-  }
-  if (!luonnos) {
-    muokkaa({ ['asetukset.' + avain]: arvo });
-    return true;
-  }
-  listaAsetukset = { ...listaAsetukset, [avain]: arvo };
-  kaytaAsetukset(listaAsetukset);
-  // Kuriirilista tallennetaan heti tyhjänä, jotta sen voi jakaa ennen kuin pyyntöjä on.
-  if (avain === 'kuriiri' && arvo) tallennaLuonnos({});
-  return true;
-}
-
-kaynnistaAsetukset(() => listaAsetukset, asetaAsetus);
-
-// Aasinappi hammasrattaan vieressä: kuriirilista päälle ja pois (sama kuin asetusten valinta).
-kuriiriNappi.addEventListener('click', () => {
-  const paalle = !listaAsetukset.kuriiri;
-  if (asetaAsetus('kuriiri', paalle)) {
-    naytaIlmoitus(paalle ? 'Kuriirilista päällä: lisääjältä kysytään nimi' : 'Kuriirilista pois päältä');
-  }
-});
+kaynnistaAsetukset(
+  () => listaAsetukset,
+  (avain, arvo) => {
+    if (luonnos) {
+      listaAsetukset = { ...listaAsetukset, [avain]: arvo };
+      kaytaAsetukset(listaAsetukset);
+    } else {
+      muokkaa({ ['asetukset.' + avain]: arvo });
+    }
+  },
+);
 
 // --- Jakaminen ---
 
