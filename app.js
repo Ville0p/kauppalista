@@ -5,9 +5,14 @@ import { kuukausisiivous } from './siivous.js';
 import { tunnista, OSASTOT, JARJESTYS, osastonPaikka, kelpaaOsasto } from './osastot.js';
 import { kaynnistaAsetukset, kaytaAsetukset } from './asetukset.js';
 import { tietokanta, poistaKopio, kunListaPaattyy, siivoaVanhat, kelpaaId } from './kopiot.js';
+import {
+  muistaLista, unohdaLista, omatListat,
+  valmislistat, onValmislista, tallennaValmislista, poistaValmislista,
+} from './muisti.js';
 
-// Sovellus ei muista listoja: listaan pääsee vain sen linkillä.
-// Ainoa poikkeus: tässä välilehdessä juuri aloitettu, vielä tyhjä lista säilyy uudelleenlatauksessa
+// Sovellus ei avaa mitään listaa itsestään: perusosoite näyttää aina aloitussivun. Aloitussivu
+// tarjoaa tällä puhelimella käytettyjen listojen jatkamista (muisti.js), ja linkki avaa listan suoraan.
+// Tässä välilehdessä juuri aloitettu, vielä tyhjä lista säilyy uudelleenlatauksessa
 // (sessionStorage, tyhjenee kun välilehti suljetaan).
 const LUONNOS = 'kauppalista-luonnos';
 
@@ -17,6 +22,7 @@ const lomake = $('lomake'), kentta = $('uusi'), jaa = $('jaa'), asetuksetNappi =
 const paattynyt = $('paattynyt'), uusiLista = $('uusi-lista');
 const aloitus = $('aloitus');
 const ladataan = $('ladataan'), offline = $('offline'), ilmoitus = $('ilmoitus');
+const valmislistatNappi = $('valmislistat-nappi');
 
 let listaId = null;      // null = aloitussivu
 let luonnos = false;     // true = lista on vasta luotu eikä sitä ole vielä tallennettu
@@ -52,6 +58,7 @@ function nayta(tila) {
   lomake.hidden = !(auki || tila === 'ladataan');
   jaa.hidden = !(auki && !luonnos);   // tyhjää luonnosta ei voi jakaa (linkki näyttäisi päättyneen listan)
   asetuksetNappi.hidden = !auki;
+  valmislistatNappi.hidden = !auki;
   if (!auki) { tyhja.hidden = true; poistaOtetut.hidden = true; }
 }
 
@@ -75,7 +82,34 @@ function naytaAloitus() {
   listaAsetukset = {};
   kaytaAsetukset(listaAsetukset);
   asetaOsoite(null);
+  piirraOmat();
   nayta('aloitus');
+}
+
+// Aloitussivu: tällä puhelimella käytetyt, voimassa olevat listat. Niiden jatkaminen on isoin nappi,
+// jottei kesken olevan listan päälle aloiteta vahingossa uutta.
+function piirraOmat() {
+  const omat = omatListat();
+  const kohta = $('omat-listat');
+  kohta.textContent = '';
+  for (const oma of omat) {
+    const nappi = document.createElement('button');
+    nappi.type = 'button';
+    nappi.className = 'oma-lista';
+    const nimet = document.createElement('span');
+    nimet.className = 'oma-nimet';
+    const ensimmainen = oma.nimet[0] || '';
+    const emoji = tunnista(ensimmainen).emoji;
+    nimet.textContent = (emoji ? emoji + ' ' : '') + oma.nimet.join(', ') + (oma.maara > oma.nimet.length ? '…' : '');
+    const maara = document.createElement('span');
+    maara.className = 'oma-maara';
+    maara.textContent = oma.maara === 1 ? '1 tuote' : oma.maara + ' tuotetta';
+    nappi.append(nimet, maara);
+    nappi.addEventListener('click', () => avaa(oma.id));
+    kohta.append(nappi);
+  }
+  $('omat').hidden = !omat.length;
+  aloitus.classList.toggle('on-omia', omat.length > 0);
 }
 
 // Uusi lista saa heti oman osoitteen. Se tallennetaan, kun siihen lisätään ensimmäinen tuote.
@@ -120,7 +154,10 @@ function avaa(id) {
     listaAsetukset = data.asetukset || {};
     kaytaAsetukset(listaAsetukset);
     nayta('lista');
-    piirra();
+    const nimet = piirra();
+    // Puhelin muistaa listan aloitussivun "Jatka listaa" -kohtaa varten.
+    const muokattu = snap.get('muokattu', { serverTimestamps: 'estimate' });
+    muistaLista(id, nimet, muokattu && muokattu.toMillis ? muokattu.toMillis() : Date.now());
   }, virhe);
 }
 
@@ -129,7 +166,7 @@ function paattyi() {
   lopetaKuuntelu();
   kaytaAsetukset({});
   nayta('paattynyt');
-  if (listaId) poistaKopio(listaId);
+  if (listaId) { poistaKopio(listaId); unohdaLista(listaId); }
 }
 
 // Toinen välilehti huomasi saman listan päättyneen ja poistaa sen kopion.
@@ -140,6 +177,8 @@ kunListaPaattyy(id => {
     nayta('paattynyt');
   }
   poistaKopio(id, false);
+  unohdaLista(id);
+  if (!listaId) piirraOmat();
 });
 
 function virhe(e) {
@@ -200,6 +239,7 @@ function piirra() {
 
   tyhja.hidden = kaikki.length > 0;
   poistaOtetut.hidden = !kaikki.some(([, t]) => t.otettu);
+  return jarjestys.map(([, t]) => t.nimi);   // nimet näyttöjärjestyksessä
 }
 
 // --- Osaston valinta pitkällä painalluksella ---
@@ -315,6 +355,116 @@ lomake.addEventListener('submit', e => {
 poistaOtetut.addEventListener('click', () => {
   poistaTuotteet(Object.keys(tuotteet).filter(tid => tuotteet[tid].otettu));
 });
+
+// Lisää listaan useita tuotteita kerralla (valmislistasta). Listalla jo olevia ei lisätä uudelleen.
+function lisaaTuotteet(nimet) {
+  const olemassa = new Set(Object.values(tuotteet).map(t => t.nimi.trim().toLowerCase()));
+  const uudet = [...new Set(nimet.map(n => n.trim()).filter(Boolean))]
+    .filter(n => !olemassa.has(n.toLowerCase()));
+  if (!uudet.length) return 0;
+  const nyt = Date.now();
+  const lisattavat = Object.fromEntries(uudet.map((nimi, i) =>
+    [uusiTuoteId(), { nimi: nimi.slice(0, 100), otettu: false, luotu: nyt + i }]));
+  if (luonnos) tallennaLuonnos(lisattavat);
+  else muokkaa(Object.fromEntries(Object.entries(lisattavat).map(([tid, t]) => ['tuotteet.' + tid, t])));
+  return uudet.length;
+}
+
+// --- Valmislistat (tallentuvat vain tähän puhelimeen, ks. muisti.js) ---
+
+const valmisIkkuna = $('valmislistat-ikkuna'), valmisSisalto = $('valmislistat-sisalto');
+const luo = (tagi, luokka, teksti) => {
+  const el = document.createElement(tagi);
+  if (luokka) el.className = luokka;
+  if (teksti) el.textContent = teksti;
+  if (tagi === 'button') el.type = 'button';
+  return el;
+};
+const kpl = n => (n === 1 ? '1 tuote' : n + ' tuotetta');
+
+// Päänäkymä: valmislistat ja nykyisen listan tallennus valmislistaksi.
+function naytaValmislistat() {
+  valmisSisalto.textContent = '';
+  const listat = valmislistat();
+  if (!listat.length) {
+    valmisSisalto.append(luo('p', 'valmis-ohje',
+      'Tallenna usein ostamasi tuotteet valmislistaksi, niin voit lisätä ne myöhemmin listalle kerralla.'));
+  }
+  for (const v of listat) {
+    const nappi = luo('button', 'valmislista');
+    nappi.append(luo('span', 'valmis-nimi', v.nimi), luo('span', 'valmis-maara', kpl(v.tuotteet.length)));
+    nappi.addEventListener('click', () => naytaValmislista(v));
+    valmisSisalto.append(nappi);
+  }
+  if (Object.keys(tuotteet).length) {
+    const tallenna = luo('button', 'valmis-toissijainen', 'Tallenna tämä lista valmislistaksi');
+    tallenna.addEventListener('click', naytaTallennus);
+    valmisSisalto.append(tallenna);
+  }
+}
+
+// Yksi valmislista: tuotteet valintaruutuina (kaikki valittuina), lisäys ja poisto.
+function naytaValmislista(v) {
+  valmisSisalto.textContent = '';
+  valmisSisalto.append(luo('h3', 'valmis-otsikko', v.nimi));
+  const ruudut = luo('div', 'valmis-tuotteet');
+  for (const nimi of v.tuotteet) {
+    const rivi = luo('label', 'asetus');
+    const ruutu = document.createElement('input');
+    ruutu.type = 'checkbox';
+    ruutu.checked = true;
+    ruutu.value = nimi;
+    const emoji = tunnista(nimi).emoji;
+    rivi.append(luo('span', '', (emoji ? emoji + ' ' : '') + nimi), ruutu);
+    ruudut.append(rivi);
+  }
+  const lisaa = luo('button', 'valmis-ensisijainen', 'Lisää valitut listaan');
+  lisaa.addEventListener('click', () => {
+    const valitut = [...ruudut.querySelectorAll('input:checked')].map(r => r.value);
+    const lisatty = lisaaTuotteet(valitut);
+    valmisIkkuna.close();
+    nayta_ilmoitus(lisatty ? 'Lisätty ' + kpl(lisatty) : 'Valitut ovat jo listalla');
+  });
+  const takaisin = luo('button', 'valmis-toissijainen', 'Takaisin');
+  takaisin.addEventListener('click', naytaValmislistat);
+  const poista = luo('button', 'valmis-poista', 'Poista valmislista');
+  poista.addEventListener('click', () => {
+    if (!confirm(`Poistetaanko valmislista "${v.nimi}"? Kauppalistoihin se ei vaikuta.`)) return;
+    poistaValmislista(v.nimi);
+    naytaValmislistat();
+  });
+  valmisSisalto.append(ruudut, lisaa, takaisin, poista);
+}
+
+// Nykyisen listan tuotteet tallennetaan valmislistaksi (samanniminen korvataan kysyttäessä).
+function naytaTallennus() {
+  valmisSisalto.textContent = '';
+  const nimet = piirra();
+  valmisSisalto.append(luo('p', 'valmis-ohje', `Tallennetaan ${kpl(nimet.length)}. Anna valmislistalle nimi:`));
+  const kentta = document.createElement('input');
+  kentta.type = 'text';
+  kentta.maxLength = 40;
+  kentta.placeholder = 'Esim. Yleislista';
+  kentta.setAttribute('aria-label', 'Valmislistan nimi');
+  kentta.className = 'valmis-kentta';
+  const tallenna = luo('button', 'valmis-ensisijainen', 'Tallenna');
+  tallenna.addEventListener('click', () => {
+    const nimi = kentta.value.trim();
+    if (!nimi) { kentta.focus(); return; }
+    if (onValmislista(nimi) && !confirm(`Valmislista "${nimi}" on jo olemassa. Korvataanko se?`)) return;
+    tallennaValmislista(nimi, [...new Set(nimet)]);
+    valmisIkkuna.close();
+    nayta_ilmoitus('Valmislista tallennettu');
+  });
+  const peru = luo('button', 'valmis-toissijainen', 'Peruuta');
+  peru.addEventListener('click', naytaValmislistat);
+  valmisSisalto.append(kentta, tallenna, peru);
+  kentta.focus();
+}
+
+valmislistatNappi.addEventListener('click', () => { naytaValmislistat(); valmisIkkuna.showModal(); });
+$('valmislistat-sulje').addEventListener('click', () => valmisIkkuna.close());
+valmisIkkuna.addEventListener('click', e => { if (e.target === valmisIkkuna) valmisIkkuna.close(); });
 
 $('aloita-uusi').addEventListener('click', () => aloitaLuonnos());
 uusiLista.addEventListener('click', () => aloitaLuonnos());

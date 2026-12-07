@@ -316,6 +316,93 @@ li.otettu .emoji { opacity: 0.5; }
 }
 #poista-otetut:active { background: #fdecec; }
 
+/* Aloitussivu: tällä puhelimella käytetyt listat. Jatkaminen on isoin nappi, uusi lista toissijainen. */
+#omat { display: grid; gap: 10px; text-align: left; }
+.aloitus-otsikko { margin: 0; font-size: 18px; color: var(--harmaa); font-weight: 400; }
+#omat-listat { display: grid; gap: 10px; }
+.oma-lista {
+  display: grid;
+  gap: 2px;
+  min-height: 72px;
+  padding: 12px 18px;
+  text-align: left;
+  color: #fff;
+  background: var(--oranssi);
+  border: 0;
+  border-radius: 14px;
+}
+.oma-lista:active { filter: brightness(0.92); }
+.oma-nimet { font-size: 21px; font-weight: 700; overflow-wrap: anywhere; }
+.oma-maara { font-size: 16px; opacity: 0.9; }
+#aloitus.on-omia #aloitus-ohje { margin-top: 20px; }
+#aloitus.on-omia #aloita-uusi {
+  min-height: 52px;
+  font-size: 19px;
+  color: var(--oranssi);
+  background: #fff;
+  border: 2px solid var(--oranssi);
+}
+
+/* Pieni, huomaamaton nappi listan alla (vahinkopainallus vain avaa ikkunan). */
+.pieni-linkki {
+  display: block;
+  margin: 4px auto 16px;
+  padding: 10px 16px;
+  font-size: 15px;
+  color: var(--harmaa);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Valmislistojen ikkuna */
+#valmislistat-sisalto { display: grid; gap: 8px; }
+.valmis-ohje { margin: 0 0 4px; color: var(--harmaa); }
+.valmis-otsikko { margin: 0 0 4px; font-size: 19px; overflow-wrap: anywhere; }
+.valmis-tuotteet { display: grid; gap: 6px; max-height: 50dvh; overflow-y: auto; }
+.valmislista {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 0 16px;
+  text-align: left;
+  color: var(--teksti);
+  background: var(--pohja);
+  border: 0;
+  border-radius: 12px;
+}
+.valmis-nimi { font-weight: 700; overflow-wrap: anywhere; }
+.valmis-maara { flex: none; color: var(--harmaa); font-size: 16px; }
+.valmis-kentta { width: 100%; }
+.valmis-ensisijainen, .valmis-toissijainen {
+  min-height: 52px;
+  font-weight: 700;
+  border-radius: 12px;
+}
+.valmis-ensisijainen { margin-top: 8px; color: #fff; background: var(--oranssi); border: 0; }
+.valmis-toissijainen { color: var(--oranssi); background: #fff; border: 2px solid var(--oranssi); }
+.valmis-poista {
+  justify-self: center;
+  margin-top: 4px;
+  padding: 10px 16px;
+  font-size: 15px;
+  color: var(--punainen);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+}
+#valmislistat-sulje {
+  width: 100%;
+  min-height: 52px;
+  margin-top: 8px;
+  color: var(--harmaa);
+  background: none;
+  border: 0;
+}
+
 form {
   display: flex;
   gap: 8px;

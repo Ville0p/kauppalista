@@ -35,7 +35,11 @@
 
   <main>
     <section id="aloitus" hidden>
-      <p>Tee kauppalista ja jaa se linkkinä.</p>
+      <div id="omat" hidden>
+        <h2 class="aloitus-otsikko">Jatka listaa</h2>
+        <div id="omat-listat"></div>
+      </div>
+      <p id="aloitus-ohje">Tee kauppalista ja jaa se linkkinä.</p>
       <button id="aloita-uusi" type="button">Uusi kauppalista</button>
     </section>
     <p id="ladataan" class="viesti" hidden>Ladataan listaa…<br>Lista avautuu, kun yhteys toimii.</p>
@@ -48,6 +52,7 @@
     <ul id="lista"></ul>
     <p id="tyhja" class="viesti" hidden>Lista on tyhjä. Lisää tuote alta.</p>
     <button id="poista-otetut" type="button" hidden>Poista otetut</button>
+    <button id="valmislistat-nappi" class="pieni-linkki" type="button" hidden>Valmislistat</button>
   </main>
 
   <form id="lomake" autocomplete="off">
@@ -76,6 +81,12 @@
     <input id="linkki" type="text" readonly aria-label="Listan linkki">
     <button id="linkki-kopioi" type="button">Kopioi linkki</button>
     <button id="linkki-sulje" type="button">Sulje</button>
+  </dialog>
+
+  <dialog id="valmislistat-ikkuna" class="ikkuna" aria-labelledby="valmislistat-otsikko">
+    <h2 id="valmislistat-otsikko">Valmislistat</h2>
+    <div id="valmislistat-sisalto"></div>
+    <button id="valmislistat-sulje" type="button">Sulje</button>
   </dialog>
 
   <script type="module" src="app.js"></script>

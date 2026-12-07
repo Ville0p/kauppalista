@@ -14,6 +14,7 @@ const TIEDOSTOT = [
   'hupisanat.js',
   'asetukset.js',
   'kopiot.js',
+  'muisti.js',
   'siivous.js',
   'fonts/carlito-400.woff2',
   'fonts/carlito-700.woff2',
