@@ -20,7 +20,11 @@ const ASETUKSET = [
     avain: 'kuriiri',
     nimi: 'Kuriirilista (kysy lisääjän nimi)',
     oletus: false,
-    kayta: () => {},
+    kayta: arvo => {
+      const nappi = document.getElementById('kuriiri-nappi');   // aasinappi otsikkopalkissa
+      nappi.setAttribute('aria-pressed', arvo ? 'true' : 'false');
+      nappi.classList.toggle('paalla', arvo);
+    },
   },
 ];
 

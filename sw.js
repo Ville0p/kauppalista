@@ -22,6 +22,7 @@ const TIEDOSTOT = [
   'icon-192.png',
   'icon-512.png',
   'apple-touch-icon.png',
+  'aasi.png',
 ];
 // Firebasen kirjasto on versioitu, joten sen tiedostot eivät muutu: välimuisti ensin.
 const FIREBASE = 'https://www.gstatic.com/firebasejs/';

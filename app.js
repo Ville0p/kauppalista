@@ -22,7 +22,7 @@ const lomake = $('lomake'), kentta = $('uusi'), jaa = $('jaa'), asetuksetNappi =
 const paattynyt = $('paattynyt'), uusiLista = $('uusi-lista');
 const aloitus = $('aloitus');
 const ladataan = $('ladataan'), offline = $('offline'), ilmoitus = $('ilmoitus');
-const valmislistatNappi = $('valmislistat-nappi');
+const valmislistatNappi = $('valmislistat-nappi'), kuriiriNappi = $('kuriiri-nappi');
 
 let listaId = null;      // null = aloitussivu
 let luonnos = false;     // true = lista on vasta luotu eikä sitä ole vielä tallennettu
@@ -58,6 +58,7 @@ function nayta(tila) {
   lomake.hidden = !(auki || tila === 'ladataan');
   jaa.hidden = !(auki && !luonnos);   // tyhjää luonnosta ei voi jakaa (linkki näyttäisi päättyneen listan)
   asetuksetNappi.hidden = !auki;
+  kuriiriNappi.hidden = !auki;
   valmislistatNappi.hidden = !auki;
   if (!auki) { tyhja.hidden = true; poistaOtetut.hidden = true; }
 }
@@ -538,17 +539,23 @@ uusiLista.addEventListener('click', () => aloitaLuonnos());
 
 // --- Listakohtaiset asetukset ---
 
-kaynnistaAsetukset(
-  () => listaAsetukset,
-  (avain, arvo) => {
-    if (luonnos) {
-      listaAsetukset = { ...listaAsetukset, [avain]: arvo };
-      kaytaAsetukset(listaAsetukset);
-    } else {
-      muokkaa({ ['asetukset.' + avain]: arvo });
-    }
-  },
-);
+function asetaAsetus(avain, arvo) {
+  if (luonnos) {
+    listaAsetukset = { ...listaAsetukset, [avain]: arvo };
+    kaytaAsetukset(listaAsetukset);
+  } else {
+    muokkaa({ ['asetukset.' + avain]: arvo });
+  }
+}
+
+kaynnistaAsetukset(() => listaAsetukset, asetaAsetus);
+
+// Aasinappi hammasrattaan vieressä: kuriirilista päälle ja pois (sama kuin asetusten valinta).
+kuriiriNappi.addEventListener('click', () => {
+  const paalle = !listaAsetukset.kuriiri;
+  asetaAsetus('kuriiri', paalle);
+  nayta_ilmoitus(paalle ? 'Kuriirilista päällä: lisääjältä kysytään nimi' : 'Kuriirilista pois päältä');
+});
 
 // --- Jakaminen ---
 
