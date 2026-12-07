@@ -4,6 +4,7 @@ rules_version = '2';
 // - Listan voi avata vain, jos tietää sen 128-bittisen satunnaisen tunnuksen.
 // - Listoja ei voi luetella eikä selata.
 // - Tyhjä tai yli 7 päivää muokkaamatta ollut lista on päättynyt: sitä ei voi lukea eikä muokata.
+//   Kuriirilista (asetukset.kuriiri) saa olla tyhjä, jotta sen voi jakaa ennen pyyntöjä.
 // - Vanhenemisluettelo (vanhenemiset/{tunnus}) sisältää vain listan muokkausajan. Siitä voi hakea
 //   vain vanhentuneiden listojen tunnukset, jotta sovellus voi poistaa ne kuukausisiivouksessa.
 // Kaikki ajat tarkistetaan palvelimen kellosta (request.time).
@@ -23,8 +24,12 @@ service cloud.firestore {
 
     match /listat/{id} {
 
+      function eiTyhjaTaiKuriiri(d) {
+        return d.tuotteet.size() > 0 || d.get('asetukset', {}).get('kuriiri', false) == true;
+      }
+
       function voimassa() {
-        return resource.data.tuotteet.size() > 0
+        return eiTyhjaTaiKuriiri(resource.data)
           && resource.data.muokattu > vanhenemisraja();
       }
 
@@ -47,7 +52,7 @@ service cloud.firestore {
       allow list: if false;
       allow create: if id.matches('^[A-Za-z0-9_-]{22}$')
         && kelvollinen()
-        && request.resource.data.tuotteet.size() > 0
+        && eiTyhjaTaiKuriiri(request.resource.data)
         && merkintaMukana();
       allow update: if voimassa() && kelvollinen() && merkintaMukana();
       // Voimassa olevan listan voi poistaa sen tunnuksen tietävä, vanhentuneen kuka tahansa

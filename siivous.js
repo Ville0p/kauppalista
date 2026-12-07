@@ -16,25 +16,23 @@ const IKA_MS = 8 * 24 * 60 * 60 * 1000;
 const ERAN_KOKO = 100;   // säännöt sallivat enintään 100 merkintää hakua kohden
 
 // Kuukausi UTC-aikaa, samoin kuin säännöissä: "11.2026".
-export const kuluvaKuukausi = (aika = new Date()) => (aika.getUTCMonth() + 1) + '.' + aika.getUTCFullYear();
+const kuluvaKuukausi = (aika = new Date()) => (aika.getUTCMonth() + 1) + '.' + aika.getUTCFullYear();
 
 // Palauttaa poistettujen listojen määrän tai null, jos tämän kuukauden siivous oli jo tehty.
 // Virhe (haku hylätty, ei yhteyttä) keskeyttää siivouksen, eikä kuukautta merkitä tehdyksi.
-export async function kuukausisiivous({ ika = IKA_MS, pakota = false } = {}) {
+export async function kuukausisiivous() {
   if (!navigator.onLine) throw new Error('Ei yhteyttä');
   const app = initializeApp(FIREBASE, 'siivous-' + crypto.getRandomValues(new Uint32Array(1))[0]);
   const db = initializeFirestore(app, {});   // muistissa, ei offline-välimuistia
   try {
     const tila = doc(db, 'siivous', 'tila');
     const kuukausi = kuluvaKuukausi();
-    if (!pakota) {
-      const merkinta = await getDocFromServer(tila);
-      if (merkinta.exists() && merkinta.get('kuukausi') === kuukausi) return null;
-    }
+    const merkinta = await getDocFromServer(tila);
+    if (merkinta.exists() && merkinta.get('kuukausi') === kuukausi) return null;
 
     let poistettu = 0;
     for (;;) {
-      const raja = Timestamp.fromMillis(Date.now() - ika);
+      const raja = Timestamp.fromMillis(Date.now() - IKA_MS);
       const vanhat = await getDocsFromServer(
         query(collection(db, 'vanhenemiset'), where('muokattu', '<=', raja), limit(ERAN_KOKO)));
       if (vanhat.empty) break;

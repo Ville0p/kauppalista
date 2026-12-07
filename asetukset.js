@@ -51,7 +51,9 @@ export function kaynnistaAsetukset(lueArvot, tallennaArvo) {
       const valinta = document.createElement('input');
       valinta.type = 'checkbox';
       valinta.checked = arvo(nyt, a);
-      valinta.addEventListener('change', () => tallennaArvo(a.avain, valinta.checked));
+      valinta.addEventListener('change', () => {
+        if (tallennaArvo(a.avain, valinta.checked) === false) valinta.checked = !valinta.checked;
+      });
       rivi.append(teksti, valinta);
       lista.append(rivi);
     }

@@ -30,7 +30,7 @@ export const OSASTOT = [
   'Hygienia ja kosmetiikka',   // 9
   'Vaatteet ja kengät',        // 10
 ];
-export const MUUT = 8;
+const MUUT = 8;
 // Osastot kaupan järjestyksessä (listan järjestys ja osaston valinta).
 export const JARJESTYS = [0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 8];
 const PAIKKA = new Map(JARJESTYS.map((osasto, paikka) => [osasto, paikka]));

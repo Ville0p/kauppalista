@@ -20,9 +20,9 @@ const kirjoita = (avain, arvo) => {
 // --- Omat listat ---
 
 // nimet: listan tuotteiden nimet näyttöjärjestyksessä; muokattu: listan viimeisin muutos (ms).
-export function muistaLista(id, nimet, muokattu) {
+export function muistaLista(id, nimet, muokattu, kuriiri) {
   const omat = lue(OMAT, {});
-  omat[id] = { nimet: nimet.slice(0, 3), maara: nimet.length, muokattu };
+  omat[id] = { nimet: nimet.slice(0, 3), maara: nimet.length, muokattu, kuriiri };
   kirjoita(OMAT, omat);
 }
 

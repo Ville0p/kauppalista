@@ -17,6 +17,15 @@ import {
 const LUONNOS = 'kauppalista-luonnos';
 
 const $ = id => document.getElementById(id);
+const luo = (tagi, luokka, teksti) => {
+  const el = document.createElement(tagi);
+  if (luokka) el.className = luokka;
+  if (teksti) el.textContent = teksti;
+  if (tagi === 'button') el.type = 'button';
+  return el;
+};
+const kpl = n => (n === 1 ? '1 tuote' : n + ' tuotetta');
+
 const lista = $('lista'), tyhja = $('tyhja'), poistaOtetut = $('poista-otetut');
 const lomake = $('lomake'), kentta = $('uusi'), jaa = $('jaa'), asetuksetNappi = $('asetukset-nappi');
 const paattynyt = $('paattynyt'), uusiLista = $('uusi-lista');
@@ -94,18 +103,14 @@ function piirraOmat() {
   const kohta = $('omat-listat');
   kohta.textContent = '';
   for (const oma of omat) {
-    const nappi = document.createElement('button');
-    nappi.type = 'button';
-    nappi.className = 'oma-lista';
-    const nimet = document.createElement('span');
-    nimet.className = 'oma-nimet';
-    const ensimmainen = oma.nimet[0] || '';
-    const emoji = tunnista(ensimmainen).emoji;
-    nimet.textContent = (emoji ? emoji + ' ' : '') + oma.nimet.join(', ') + (oma.maara > oma.nimet.length ? '…' : '');
-    const maara = document.createElement('span');
-    maara.className = 'oma-maara';
-    maara.textContent = oma.maara === 1 ? '1 tuote' : oma.maara + ' tuotetta';
-    nappi.append(nimet, maara);
+    const nappi = luo('button', 'oma-lista');
+    const emoji = oma.kuriiri ? '' : tunnista(oma.nimet[0] || '').emoji;
+    let nimet = oma.nimet.join(', ') + (oma.maara > oma.nimet.length ? '…' : '');
+    if (oma.kuriiri) nimet = 'Kuriirilista' + (nimet ? ': ' + nimet : '');
+    else if (emoji) nimet = emoji + ' ' + nimet;
+    const otsikko = luo('span', 'oma-nimet', nimet);
+    if (oma.kuriiri) otsikko.prepend(Object.assign(luo('img', 'oma-aasi'), { src: 'aasi.png', alt: '' }));
+    nappi.append(otsikko, luo('span', 'oma-maara', kpl(oma.maara)));
     nappi.addEventListener('click', () => avaa(oma.id));
     kohta.append(nappi);
   }
@@ -151,14 +156,15 @@ function avaa(id) {
     }
     const data = snap.data();
     tuotteet = data.tuotteet || {};
-    if (!Object.keys(tuotteet).length) return paattyi();
     listaAsetukset = data.asetukset || {};
+    // Tyhjä lista on päättynyt. Kuriirilista saa olla tyhjä, jotta sen voi jakaa ennen pyyntöjä.
+    if (!Object.keys(tuotteet).length && !listaAsetukset.kuriiri) return paattyi();
     kaytaAsetukset(listaAsetukset);
     nayta('lista');
     const nimet = piirra();
     // Puhelin muistaa listan aloitussivun "Jatka listaa" -kohtaa varten.
     const muokattu = snap.get('muokattu', { serverTimestamps: 'estimate' });
-    muistaLista(id, nimet, muokattu && muokattu.toMillis ? muokattu.toMillis() : Date.now());
+    muistaLista(id, nimet, muokattu?.toMillis() ?? Date.now(), !!listaAsetukset.kuriiri);
   }, virhe);
 }
 
@@ -184,7 +190,7 @@ kunListaPaattyy(id => {
 
 function virhe(e) {
   // Säännöt estävät tyhjän, vanhentuneen tai olemattoman listan lukemisen ja muokkaamisen.
-  if (e && e.code === 'permission-denied') paattyi();
+  if (e?.code === 'permission-denied') paattyi();
   else console.error(e);
 }
 
@@ -246,6 +252,9 @@ function piirra() {
   }
 
   tyhja.hidden = kaikki.length > 0;
+  tyhja.textContent = listaAsetukset.kuriiri && !luonnos
+    ? 'Kuriirilista on tyhjä. Jaa linkki, niin muut voivat lisätä pyyntönsä.'
+    : 'Lista on tyhjä. Lisää tuote alta.';
   poistaOtetut.hidden = !kaikki.some(([, t]) => t.otettu);
   return jarjestys.map(([, t]) => t.nimi);   // nimet näyttöjärjestyksessä
 }
@@ -323,8 +332,9 @@ function muokkaa(kentat) {
 
 function poistaTuotteet(idt) {
   const jaljelle = Object.keys(tuotteet).filter(tid => !idt.includes(tid));
-  if (!jaljelle.length) {
-    // Viimeinen tuote poistettiin: lista ja sen merkintä poistetaan.
+  if (!jaljelle.length && !listaAsetukset.kuriiri) {
+    // Viimeinen tuote poistettiin: lista ja sen merkintä poistetaan. Kuriirilista jää odottamaan
+    // uusia pyyntöjä ja päättyy, kun sitä ei ole muokattu 7 päivään.
     kirjoita(era => { era.delete(listaRef()); era.delete(merkintaRef()); }).catch(virhe);
     return paattyi();
   }
@@ -383,22 +393,16 @@ $('nimi-peru').addEventListener('click', () => { nimenJalkeen = null; nimiIkkuna
 
 // Asetusikkunassa kuriirilistalla: oma nimi ja sen vaihtaminen. Lisätään vasta, kun asetukset.js
 // on piirtänyt ikkunan sisällön (se tyhjentää listan avattaessa).
-$('asetukset-nappi').addEventListener('click', () => setTimeout(lisaaNimiRivi));
+asetuksetNappi.addEventListener('click', () => setTimeout(lisaaNimiRivi));
 function lisaaNimiRivi() {
   if (!listaAsetukset.kuriiri) return;
-  const rivi = document.createElement('div');
-  rivi.className = 'asetus';
-  const teksti = document.createElement('span');
-  teksti.textContent = 'Nimesi: ' + (omaNimi() || '–');
-  const vaihda = document.createElement('button');
-  vaihda.type = 'button';
-  vaihda.className = 'nimi-vaihda';
-  vaihda.textContent = 'Vaihda';
+  const rivi = luo('div', 'asetus');
+  const vaihda = luo('button', 'nimi-vaihda', 'Vaihda');
   vaihda.addEventListener('click', () => {
     $('asetukset').close();
-    kysyNimi(() => nayta_ilmoitus('Nimi vaihdettu'));
+    kysyNimi(() => naytaIlmoitus('Nimi vaihdettu'));
   });
-  rivi.append(teksti, vaihda);
+  rivi.append(luo('span', '', 'Nimesi: ' + (omaNimi() || '–')), vaihda);
   $('asetukset-lista').append(rivi);
 }
 
@@ -439,14 +443,6 @@ function lisaaTuotteet(nimet, pyytaja) {
 // --- Valmislistat (tallentuvat vain tähän puhelimeen, ks. muisti.js) ---
 
 const valmisIkkuna = $('valmislistat-ikkuna'), valmisSisalto = $('valmislistat-sisalto');
-const luo = (tagi, luokka, teksti) => {
-  const el = document.createElement(tagi);
-  if (luokka) el.className = luokka;
-  if (teksti) el.textContent = teksti;
-  if (tagi === 'button') el.type = 'button';
-  return el;
-};
-const kpl = n => (n === 1 ? '1 tuote' : n + ' tuotetta');
 
 // Päänäkymä: valmislistat ja nykyisen listan tallennus valmislistaksi.
 function naytaValmislistat() {
@@ -490,7 +486,7 @@ function naytaValmislista(v) {
     valmisIkkuna.close();
     pyytajanKanssa(pyytaja => {
       const lisatty = lisaaTuotteet(valitut, pyytaja);
-      nayta_ilmoitus(lisatty ? 'Lisätty ' + kpl(lisatty) : 'Valitut ovat jo listalla');
+      naytaIlmoitus(lisatty ? 'Lisätty ' + kpl(lisatty) : 'Valitut ovat jo listalla');
     });
   });
   const takaisin = luo('button', 'valmis-toissijainen', 'Takaisin');
@@ -522,7 +518,7 @@ function naytaTallennus() {
     if (onValmislista(nimi) && !confirm(`Valmislista "${nimi}" on jo olemassa. Korvataanko se?`)) return;
     tallennaValmislista(nimi, [...new Set(nimet)]);
     valmisIkkuna.close();
-    nayta_ilmoitus('Valmislista tallennettu');
+    naytaIlmoitus('Valmislista tallennettu');
   });
   const peru = luo('button', 'valmis-toissijainen', 'Peruuta');
   peru.addEventListener('click', naytaValmislistat);
@@ -536,16 +532,30 @@ valmisIkkuna.addEventListener('click', e => { if (e.target === valmisIkkuna) val
 
 $('aloita-uusi').addEventListener('click', () => aloitaLuonnos());
 uusiLista.addEventListener('click', () => aloitaLuonnos());
+$('aloita-kuriiri').addEventListener('click', () => {
+  aloitaLuonnos();
+  asetaAsetus('kuriiri', true);
+});
 
 // --- Listakohtaiset asetukset ---
 
+// Palauttaa false, jos muutosta ei tehty.
 function asetaAsetus(avain, arvo) {
-  if (luonnos) {
-    listaAsetukset = { ...listaAsetukset, [avain]: arvo };
+  if (avain === 'kuriiri' && !arvo && !luonnos && !Object.keys(tuotteet).length) {
+    // Tyhjä tavallinen lista on päättynyt, joten tyhjä kuriirilista pysyy kuriirilistana.
+    naytaIlmoitus('Lisää ensin tuote, niin listan voi muuttaa tavalliseksi.');
     kaytaAsetukset(listaAsetukset);
-  } else {
-    muokkaa({ ['asetukset.' + avain]: arvo });
+    return false;
   }
+  if (!luonnos) {
+    muokkaa({ ['asetukset.' + avain]: arvo });
+    return true;
+  }
+  listaAsetukset = { ...listaAsetukset, [avain]: arvo };
+  kaytaAsetukset(listaAsetukset);
+  // Kuriirilista tallennetaan heti tyhjänä, jotta sen voi jakaa ennen kuin pyyntöjä on.
+  if (avain === 'kuriiri' && arvo) tallennaLuonnos({});
+  return true;
 }
 
 kaynnistaAsetukset(() => listaAsetukset, asetaAsetus);
@@ -553,8 +563,9 @@ kaynnistaAsetukset(() => listaAsetukset, asetaAsetus);
 // Aasinappi hammasrattaan vieressä: kuriirilista päälle ja pois (sama kuin asetusten valinta).
 kuriiriNappi.addEventListener('click', () => {
   const paalle = !listaAsetukset.kuriiri;
-  asetaAsetus('kuriiri', paalle);
-  nayta_ilmoitus(paalle ? 'Kuriirilista päällä: lisääjältä kysytään nimi' : 'Kuriirilista pois päältä');
+  if (asetaAsetus('kuriiri', paalle)) {
+    naytaIlmoitus(paalle ? 'Kuriirilista päällä: lisääjältä kysytään nimi' : 'Kuriirilista pois päältä');
+  }
 });
 
 // --- Jakaminen ---
@@ -568,7 +579,7 @@ jaa.addEventListener('click', async () => {
   }
   try {
     await navigator.clipboard.writeText(url);
-    nayta_ilmoitus('Linkki kopioitu');
+    naytaIlmoitus('Linkki kopioitu');
   } catch {
     // Leikepöytä ei ole käytettävissä, eikä kaikki selaimet (esim. sovellusten sisäiset)
     // näytä prompt()-ikkunaa: näytetään linkki omassa ikkunassa, josta sen voi kopioida.
@@ -594,23 +605,21 @@ $('linkki-kopioi').addEventListener('click', async () => {
   }
   if (onnistui) {
     linkkiIkkuna.close();
-    nayta_ilmoitus('Linkki kopioitu');
+    naytaIlmoitus('Linkki kopioitu');
   } else {
-    nayta_ilmoitus('Kopioi linkki kentästä');
+    naytaIlmoitus('Kopioi linkki kentästä');
   }
 });
 $('linkki-sulje').addEventListener('click', () => linkkiIkkuna.close());
 linkkiIkkuna.addEventListener('click', e => { if (e.target === linkkiIkkuna) linkkiIkkuna.close(); });
 
 let ilmoitusAjastin;
-function nayta_ilmoitus(teksti) {
+function naytaIlmoitus(teksti) {
   ilmoitus.textContent = teksti;
   ilmoitus.hidden = false;
   clearTimeout(ilmoitusAjastin);
   ilmoitusAjastin = setTimeout(() => { ilmoitus.hidden = true; }, 2500);
 }
-
-// --- Yhteyden tila ---
 
 // --- Näkyvä alue ---
 // Sovelluksen korkeus seuraa näkyvää aluetta (selainpalkki, näppäimistö), jotta Uusi tuote -kenttä
@@ -627,6 +636,8 @@ if (window.visualViewport) {
   visualViewport.addEventListener('scroll', paivitaKorkeus);
   paivitaKorkeus();
 }
+
+// --- Yhteyden tila ---
 
 const paivitaYhteys = () => { offline.hidden = navigator.onLine; };
 addEventListener('online', paivitaYhteys);
