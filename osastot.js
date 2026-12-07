@@ -63,7 +63,7 @@ const SANASTO = [
    lettu 🥞|ohukainen 🥞|vohveli 🧇|kalakukko -`,
   // 2 Liha ja kala
   `liha 🥩|pihvi 🥩|entrecote 🥩|paisti|kyljys/kyljykset/kyljyksiä|kassler|kana 🍗|broileri 🍗|kalkkuna 🍗|
-   koipi 🍗|siipi 🍗|filee|file|suikale|kebab|gyros|pekoni 🥓|makkara|lenkki|nakki 🌭|chorizo|salami|
+   koipi 🍗|siipi 🍗|filee|file|suikale|kebab|gyros|pekoni 🥓|makkara 🌭|lenkki 🌭|nakki 🌭|chorizo|salami|
    meetvursti|kinkku|leike/leikkeet/leikkeitä|leikkele|lihapulla|pyörykkä|maksa|laatikko|kiusaus|keitto|lasagne|pyttipannu|
    perunasalaatti|pastasalaatti|kanasalaatti|rosolli|sillisalaatti|
    kala 🐟|lohi/lohta/lohet/lohia 🐟|siika 🐟|silakka 🐟|ahven 🐟|kuha 🐟|hauki 🐟|muikku 🐟|turska 🐟|
@@ -91,10 +91,10 @@ const SANASTO = [
    kahvi ☕|kaffe ☕|espresso ☕|mokka ☕|juhla_mokka ☕|kulta_katriina ☕|presidentti ☕|nescafe ☕|
    tee/teetä 🍵|teepussi 🍵|lipton 🍵|kaakao|keksi 🍪|oreo 🍪|domino 🍪|suklaa 🍫|suklaalevy 🍫|patukka|
    pätkis 🍫|geisha 🍫|tupla 🍫|daim 🍫|kitkat 🍫|mars 🍫|snickers 🍫|twix 🍫|karkki 🍬|makeinen 🍬|
-   marianne 🍬|haribo 🍬|lakritsi|salmiakki|purukumi|tikkari 🍭|sipsi|lastu|pringles|taffel|popcorn 🍿|
+   marianne 🍬|haribo 🍬|lakritsi|salmiakki|purukumi|tikkari 🍭|sipsi 🥔|lastu|pringles 🥔|taffel 🥔|popcorn 🍿|
    pähkinä|maapähkinä 🥜|manteli|rusina|siemen/siemenet/siemeniä|hillo|marmeladi|hunaja 🍯|nutella|
    maapähkinävoi|leivinjauhe|ruokasooda|hiiva|tonnikala -|sardiini|oliivi 🫒|kurkkusalaatti|riisikakku 🍘|
-   piparkakku/piparkakut/piparkakkuja 🍪|pipari 🍪|konvehti/konvehdit/konvehteja 🍫|suklaarasia 🍫|kinuski|kiisseli|laakerinlehti|karkkipussi 🍬|sipsipussi|pääsiäismuna 🥚|suklaamuna 🥚|mignon 🥚|mignonmuna 🥚|elovena|felix|heinz`,
+   piparkakku/piparkakut/piparkakkuja 🍪|pipari 🍪|konvehti/konvehdit/konvehteja 🍫|suklaarasia 🍫|kinuski|kiisseli|laakerinlehti|karkkipussi 🍬|sipsipussi 🥔|pääsiäismuna 🥚|suklaamuna 🥚|mignon 🥚|mignonmuna 🥚|elovena|felix|heinz`,
   // 6 Juomat
   `juoma|mehu 🧃|limonadi 🥤|limu 🥤|limsa 🥤|limppari 🥤|limpska 🥤|limska 🥤|cola 🥤|kola 🥤|kokis 🥤|
    pepsi 🥤|fanta 🥤|sprite 🥤|jaffa 🥤|pommac 🥤|vesi/vedet/vettä|vichy|novelle|

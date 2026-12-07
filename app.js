@@ -7,7 +7,7 @@ import { kaynnistaAsetukset, kaytaAsetukset } from './asetukset.js';
 import { tietokanta, poistaKopio, kunListaPaattyy, siivoaVanhat, kelpaaId } from './kopiot.js';
 import {
   muistaLista, unohdaLista, omatListat,
-  valmislistat, onValmislista, tallennaValmislista, poistaValmislista,
+  valmislistat, onValmislista, tallennaValmislista, poistaValmislista, omaNimi, tallennaNimi,
 } from './muisti.js';
 
 // Sovellus ei avaa mitään listaa itsestään: perusosoite näyttää aina aloitussivun. Aloitussivu
@@ -218,6 +218,13 @@ function piirra() {
     const teksti = document.createElement('span');
     teksti.className = 'teksti';
     teksti.textContent = t.nimi;
+    // Kuriirilistalla tuotteen pyytäjä näkyy nimen perässä.
+    if (typeof t.pyytaja === 'string' && t.pyytaja) {
+      const pyytaja = document.createElement('span');
+      pyytaja.className = 'pyytaja';
+      pyytaja.textContent = '– ' + t.pyytaja;
+      teksti.append(' ', pyytaja);
+    }
     nimi.append(emoji, teksti);
     nimi.setAttribute('aria-pressed', t.otettu ? 'true' : 'false');
     pitkaPainallus(nimi, () => valitseOsasto(tid, t));
@@ -339,17 +346,75 @@ function tallennaLuonnos(ensimmainen) {
   avaa(listaId);
 }
 
+// --- Kuriirilista: lisääjän nimi ---
+// Kuriirilistalla (listan asetus) jokainen lisätty tuote saa pyytäjän nimen. Nimi kysytään kerran,
+// ja puhelin muistaa sen (muisti.js). Muilla listoilla nimeä ei kysytä eikä tallenneta.
+
+const nimiIkkuna = $('nimi-ikkuna'), nimiKentta = $('nimi-kentta');
+let nimenJalkeen = null;   // mitä tehdään, kun nimi on annettu
+
+// Kutsuu toiminto(pyytaja): kuriirilistalla pyytäjän nimellä (kysytään tarvittaessa), muuten null.
+function pyytajanKanssa(toiminto) {
+  if (!listaAsetukset.kuriiri) return toiminto(null);
+  const nimi = omaNimi();
+  if (nimi) return toiminto(nimi);
+  kysyNimi(toiminto);
+}
+
+function kysyNimi(jalkeen) {
+  nimenJalkeen = jalkeen;
+  nimiKentta.value = omaNimi();
+  nimiIkkuna.showModal();
+  nimiKentta.focus();
+}
+
+$('nimi-lomake').addEventListener('submit', e => {
+  e.preventDefault();
+  const nimi = nimiKentta.value.trim();
+  if (!nimi) { nimiKentta.focus(); return; }
+  tallennaNimi(nimi);
+  nimiIkkuna.close();
+  const jalkeen = nimenJalkeen;
+  nimenJalkeen = null;
+  if (jalkeen) jalkeen(omaNimi());
+});
+$('nimi-peru').addEventListener('click', () => { nimenJalkeen = null; nimiIkkuna.close(); });
+
+// Asetusikkunassa kuriirilistalla: oma nimi ja sen vaihtaminen. Lisätään vasta, kun asetukset.js
+// on piirtänyt ikkunan sisällön (se tyhjentää listan avattaessa).
+$('asetukset-nappi').addEventListener('click', () => setTimeout(lisaaNimiRivi));
+function lisaaNimiRivi() {
+  if (!listaAsetukset.kuriiri) return;
+  const rivi = document.createElement('div');
+  rivi.className = 'asetus';
+  const teksti = document.createElement('span');
+  teksti.textContent = 'Nimesi: ' + (omaNimi() || '–');
+  const vaihda = document.createElement('button');
+  vaihda.type = 'button';
+  vaihda.className = 'nimi-vaihda';
+  vaihda.textContent = 'Vaihda';
+  vaihda.addEventListener('click', () => {
+    $('asetukset').close();
+    kysyNimi(() => nayta_ilmoitus('Nimi vaihdettu'));
+  });
+  rivi.append(teksti, vaihda);
+  $('asetukset-lista').append(rivi);
+}
+
 lomake.addEventListener('submit', e => {
   e.preventDefault();
   if (!listaId) return;
   // Pieni pilke: "pieru" kirjoitetaan listaan muodossa "piaru" (emoji tulee sanastosta).
   const nimi = kentta.value.trim().slice(0, 100).replace(/pieru/gi, m => m[0] === 'P' ? 'Piaru' : 'piaru');
   if (!nimi) { kentta.value = ''; kentta.focus(); return; }
-  kentta.value = '';
-  const tid = uusiTuoteId();
-  const tuote = { nimi, otettu: false, luotu: Date.now() };
-  if (luonnos) tallennaLuonnos({ [tid]: tuote });
-  else muokkaa({ ['tuotteet.' + tid]: tuote });
+  pyytajanKanssa(pyytaja => {
+    kentta.value = '';
+    const tid = uusiTuoteId();
+    const tuote = { nimi, otettu: false, luotu: Date.now() };
+    if (pyytaja) tuote.pyytaja = pyytaja;
+    if (luonnos) tallennaLuonnos({ [tid]: tuote });
+    else muokkaa({ ['tuotteet.' + tid]: tuote });
+  });
 });
 
 poistaOtetut.addEventListener('click', () => {
@@ -357,14 +422,14 @@ poistaOtetut.addEventListener('click', () => {
 });
 
 // Lisää listaan useita tuotteita kerralla (valmislistasta). Listalla jo olevia ei lisätä uudelleen.
-function lisaaTuotteet(nimet) {
+function lisaaTuotteet(nimet, pyytaja) {
   const olemassa = new Set(Object.values(tuotteet).map(t => t.nimi.trim().toLowerCase()));
   const uudet = [...new Set(nimet.map(n => n.trim()).filter(Boolean))]
     .filter(n => !olemassa.has(n.toLowerCase()));
   if (!uudet.length) return 0;
   const nyt = Date.now();
   const lisattavat = Object.fromEntries(uudet.map((nimi, i) =>
-    [uusiTuoteId(), { nimi: nimi.slice(0, 100), otettu: false, luotu: nyt + i }]));
+    [uusiTuoteId(), { nimi: nimi.slice(0, 100), otettu: false, luotu: nyt + i, ...(pyytaja ? { pyytaja } : {}) }]));
   if (luonnos) tallennaLuonnos(lisattavat);
   else muokkaa(Object.fromEntries(Object.entries(lisattavat).map(([tid, t]) => ['tuotteet.' + tid, t])));
   return uudet.length;
@@ -421,9 +486,11 @@ function naytaValmislista(v) {
   const lisaa = luo('button', 'valmis-ensisijainen', 'Lisää valitut listaan');
   lisaa.addEventListener('click', () => {
     const valitut = [...ruudut.querySelectorAll('input:checked')].map(r => r.value);
-    const lisatty = lisaaTuotteet(valitut);
     valmisIkkuna.close();
-    nayta_ilmoitus(lisatty ? 'Lisätty ' + kpl(lisatty) : 'Valitut ovat jo listalla');
+    pyytajanKanssa(pyytaja => {
+      const lisatty = lisaaTuotteet(valitut, pyytaja);
+      nayta_ilmoitus(lisatty ? 'Lisätty ' + kpl(lisatty) : 'Valitut ovat jo listalla');
+    });
   });
   const takaisin = luo('button', 'valmis-toissijainen', 'Takaisin');
   takaisin.addEventListener('click', naytaValmislistat);

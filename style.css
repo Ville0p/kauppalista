@@ -343,6 +343,22 @@ li.otettu .emoji { opacity: 0.5; }
   border: 2px solid var(--oranssi);
 }
 
+/* Kuriirilista: pyytäjän nimi tuotteen perässä */
+.pyytaja { font-size: 17px; color: var(--harmaa); white-space: nowrap; }
+li.otettu .pyytaja { color: inherit; }
+.nimi-vaihda {
+  flex: none;
+  min-height: 40px;
+  padding: 0 14px;
+  font-weight: 700;
+  color: var(--oranssi);
+  background: #fff;
+  border: 2px solid var(--oranssi);
+  border-radius: 10px;
+}
+#nimi-lomake { display: grid; gap: 8px; }
+#nimi-peru { min-height: 48px; color: var(--harmaa); background: none; border: 0; }
+
 /* Pieni, huomaamaton nappi listan alla (vahinkopainallus vain avaa ikkunan). */
 .pieni-linkki {
   display: block;

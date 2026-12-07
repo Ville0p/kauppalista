@@ -14,6 +14,14 @@ const ASETUKSET = [
     oletus: false,
     kayta: arvo => document.body.classList.toggle('ei-emojeja', arvo),
   },
+  {
+    // Kuriirilista: kauppaan lähtijä jakaa listan, ja jokainen tuote merkitään pyytäjän nimellä
+    // (nimen kysyminen ja näyttäminen: app.js).
+    avain: 'kuriiri',
+    nimi: 'Kuriirilista (kysy lisääjän nimi)',
+    oletus: false,
+    kayta: () => {},
+  },
 ];
 
 const arvo = (arvot, a) => (arvot && a.avain in arvot ? !!arvot[a.avain] : a.oletus);

@@ -83,6 +83,16 @@
     <button id="linkki-sulje" type="button">Sulje</button>
   </dialog>
 
+  <dialog id="nimi-ikkuna" class="ikkuna" aria-labelledby="nimi-otsikko">
+    <form id="nimi-lomake">
+      <h2 id="nimi-otsikko">Kuka pyytää?</h2>
+      <p class="valmis-ohje">Tämä on kuriirilista: nimesi näkyy pyytämiesi tuotteiden perässä.</p>
+      <input id="nimi-kentta" class="valmis-kentta" type="text" maxlength="30" placeholder="Nimesi" aria-label="Nimesi" autocomplete="given-name" enterkeyhint="done">
+      <button id="nimi-jatka" class="valmis-ensisijainen" type="submit">Jatka</button>
+      <button id="nimi-peru" type="button">Peruuta</button>
+    </form>
+  </dialog>
+
   <dialog id="valmislistat-ikkuna" class="ikkuna" aria-labelledby="valmislistat-otsikko">
     <h2 id="valmislistat-otsikko">Valmislistat</h2>
     <div id="valmislistat-sisalto"></div>

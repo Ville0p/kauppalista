@@ -6,6 +6,7 @@
 // - Valmislistat: käyttäjän itse nimeämät tuotejoukot (esim. "Yleislista"), jotka voi lisätä listaan.
 
 const OMAT = 'kauppalista-omat';
+const NIMI = 'kauppalista-nimi';
 const VALMISLISTAT = 'kauppalista-valmislistat';
 const VIIKKO_MS = 7 * 24 * 60 * 60 * 1000;   // lista päättyy, kun sitä ei ole muokattu 7 päivään
 
@@ -42,6 +43,11 @@ export function omatListat() {
     .sort(([, a], [, b]) => b.muokattu - a.muokattu)
     .map(([id, l]) => ({ id, ...l }));
 }
+
+// --- Oma nimi kuriirilistoja varten (näkyy pyydettyjen tuotteiden perässä) ---
+
+export const omaNimi = () => lue(NIMI, '');
+export const tallennaNimi = nimi => kirjoita(NIMI, nimi.trim().slice(0, 30));
 
 // --- Valmislistat ---
 
